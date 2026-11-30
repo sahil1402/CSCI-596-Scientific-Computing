@@ -1,244 +1,188 @@
 # HarborTune
 
-## Parallel Screening of Breakwater Entrances for Long-Wave Resilience
+**Parallel screening of breakwater entrances for long-wave resilience**
 
-HarborTune is a C++17 scientific-computing project that studies how the
-position and width of a simplified breakwater entrance affect long-wave
-behavior inside an idealized harbor. It solves the two-dimensional linear
-shallow-water equations, evaluates 15 harbor layouts under four wave
-scenarios, ranks the layouts using elevation, current, and energy metrics,
-and parallelizes the 60 independent simulations with OpenMP.
+HarborTune is a C++17 scientific-computing project that compares simplified
+harbor entrances under long-wave conditions. It combines numerical simulation,
+OpenMP parallel computing, verification, and scientific visualization for
+**CSCI 596: Scientific Computing and Visualization**.
 
-The project was developed for **CSCI 596: Scientific Computing and
-Visualization**. It combines numerical simulation, parallel computing,
-verification, performance analysis, and scientific visualization.
+<p align="center">
+  <img src="docs/images/wave_elevation.gif" width="780" alt="HarborTune simulation of a long wave passing through a breakwater entrance into the protected harbor region">
+</p>
 
 > **Scope:** HarborTune is an educational design-screening model. It is not a
-> construction-ready coastal-engineering tool and does not certify the safety
-> or tsunami resistance of a real harbor.
+> tsunami forecasting system, construction recommendation, or safety
+> certification for a real harbor.
 
-## Research questions
+## Project in one minute
 
-1. How do breakwater entrance position and width affect peak water elevation,
-   interior wave energy, and entrance-current speed under periodic long waves
-   and a tsunami-like pulse?
-2. How effectively can the independent design cases be evaluated with an
-   OpenMP parallel parameter sweep?
+| | High-level summary |
+|---|---|
+| **Problem** | A narrow harbor entrance may reduce wave penetration but create stronger currents. How do entrance position and width change this tradeoff? |
+| **Method** | Solve the two-dimensional linear shallow-water model with a finite-volume Rusanov method; compare 15 layouts under four waves; evaluate the 60 cases with OpenMP. |
+| **Measurements** | Peak protected-harbor elevation, maximum entrance speed, transmitted wave energy, numerical verification, and parallel runtime. |
+| **Expected outcome** | Identify layouts that balance lower interior wave activity against entrance-current penalties, while demonstrating reproducible parallel scientific computing. |
 
-The working hypothesis is that narrow entrances can reduce interior elevation
-while increasing entrance currents. The configuration with the lowest water
-level may therefore differ from the most robust configuration across all
-metrics and wave scenarios.
+## Experiment at a glance
 
-## Features
+| 5 entrance positions | 3 entrance widths | 4 wave scenarios | 60 simulations |
+|:---:|:---:|:---:|:---:|
+| left to right | narrow to wide | 3 periodic + 1 pulse | OpenMP parameter sweep |
 
-- finite-volume linear shallow-water solver on a regular 2D grid;
-- reflective harbor and breakwater boundaries;
-- characteristic offshore forcing for periodic waves and a Gaussian pulse;
-- five entrance positions and three entrance widths;
-- peak elevation, entrance speed, wave energy, activity duration, and mass
-  anomaly measurements;
-- sequential and OpenMP design sweeps;
-- normalized multi-metric and worst-case robust design rankings;
-- wave-speed, stability, symmetry, refinement, and parallel-consistency tests;
-- repeated strong-scaling benchmarks; and
-- publication-style plots and animated wave fields.
+Each geometry-wave combination is independent. HarborTune therefore distributes
+the cases across CPU threads with OpenMP dynamic scheduling and compares the
+parallel runtime with a sequential baseline.
 
-## Model
+## Reference result
 
-For constant depth \(H\), HarborTune advances
+The checked reference run passed all six verification checks. Under the
+predefined worst-case composite score, the **center/narrow** entrance ranked
+first. Relative to the center/medium reference, it reduced worst normalized
+peak elevation to **0.731**, while worst normalized entrance speed increased to
+**1.289**. This is the central tradeoff HarborTune is designed to reveal.
 
-$$
-\frac{\partial \eta}{\partial t}
-+H\left(\frac{\partial u}{\partial x}+\frac{\partial v}{\partial y}\right)=0,
-$$
+The 60-case sweep achieved **3.13x speedup with eight OpenMP threads** on the
+reference machine. These results describe the controlled numerical experiment,
+not a real harbor.
 
-$$
-\frac{\partial u}{\partial t}+g\frac{\partial \eta}{\partial x}=-ru,
-\qquad
-\frac{\partial v}{\partial t}+g\frac{\partial \eta}{\partial y}=-rv.
-$$
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/design_score_heatmap.png" alt="Heatmap comparing robust scores for harbor entrance positions and widths"></td>
+    <td width="50%"><img src="docs/images/elevation_current_tradeoff.png" alt="Plot showing the tradeoff between protected-harbor elevation and entrance current speed"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Design comparison</strong></td>
+    <td align="center"><strong>Elevation-current tradeoff</strong></td>
+  </tr>
+</table>
 
-The numerical flux is a first-order Rusanov flux. The time step is selected
-from a two-dimensional CFL restriction using \(c=\sqrt{gH}\). See
-[docs/METHODOLOGY.md](docs/METHODOLOGY.md) for the equations, boundary
-conditions, scoring method, assumptions, and verification plan.
+## Scientific-computing workflow
 
-## Requirements
+1. **Model:** represent long-wave motion with the two-dimensional linear
+   shallow-water equations in an idealized constant-depth harbor.
+2. **Discretize:** use a first-order finite-volume Rusanov flux with a
+   CFL-controlled time step.
+3. **Experiment:** evaluate five entrance positions, three widths, and four
+   incident-wave cases.
+4. **Parallelize:** schedule the 60 independent simulations with OpenMP.
+5. **Verify:** test wave speed, stability, symmetry, grid sensitivity, and
+   sequential-parallel agreement.
+6. **Visualize:** generate animations, design heatmaps, tradeoff plots, and
+   strong-scaling figures.
 
-### Simulation
+Detailed equations, boundary conditions, scoring rules, and assumptions are in
+[the methodology](docs/METHODOLOGY.md).
+
+## Verification and performance
+
+The reference run produced:
+
+- measured wave speed of 14.149 m/s versus 14.007 m/s theoretical speed
+  (1.01% relative error);
+- finite and bounded numerical states;
+- matching results for mirrored layouts;
+- exact agreement between sequential and OpenMP metrics; and
+- a documented three-level grid-refinement study.
+
+![OpenMP runtime and strong scaling](docs/images/openmp_scaling.png)
+
+The complete verification tables, rankings, interpretation, and limitations
+are documented in [Reference Results](docs/RESULTS.md).
+
+## Build and reproduce
+
+### Requirements
 
 - C++17 compiler;
-- GNU Make or CMake 3.16+; and
-- OpenMP runtime.
+- GNU Make or CMake 3.16+;
+- OpenMP runtime; and
+- Python 3.9+ with packages from `requirements.txt` for plots and animation.
 
-On macOS with Apple Clang, install `libomp` with Homebrew. The Makefile detects
-the Homebrew installation automatically. On Linux, a recent GCC installation
-normally provides OpenMP support.
+On macOS with Apple Clang, install `libomp` with Homebrew. A recent GCC
+installation on Linux normally provides OpenMP support.
 
-### Analysis
-
-- Python 3.9+; and
-- packages listed in `requirements.txt`.
+### Quick start
 
 ```bash
 python3 -m pip install -r requirements.txt
-```
-
-## Build and test
-
-```bash
 make
 make test
+THREADS=8 scripts/run_demo.sh
 ```
 
-The executable is created at `bin/harbortune`. A sequential fallback can be
-built with `make NO_OPENMP=1`, although parallel sweeps will then execute with
-one worker.
+The demo builds the project, runs tests, executes the design sweep and
+verification, benchmarks OpenMP scaling, and generates figures and an
+animation.
 
-An optional CMake build is also available:
+### Individual commands
+
+```bash
+# Inspect the predefined layouts and wave cases
+./bin/harbortune list
+
+# Run one simulation and save snapshots
+./bin/harbortune simulate \
+  --position center --width medium --wave pulse \
+  --snapshots 40 --output results/data/simulation
+
+# Run the complete parallel experiment
+./bin/harbortune sweep --threads 8 --output results/data/sweep
+
+# Run scientific verification
+./bin/harbortune verify --output results/data/verification
+
+# Measure strong scaling
+./bin/harbortune benchmark \
+  --threads 1,2,4,8 --repetitions 3 \
+  --output results/data/benchmark.csv
+```
+
+A sequential fallback can be built with `make NO_OPENMP=1`. An optional CMake
+build is also available:
 
 ```bash
 cmake -S . -B build
 cmake --build build
 ```
 
-## Usage
-
-List the predefined layouts and wave cases:
-
-```bash
-./bin/harbortune list
-```
-
-Run and export one simulation:
-
-```bash
-./bin/harbortune simulate \
-  --position center \
-  --width medium \
-  --wave pulse \
-  --snapshots 40 \
-  --output results/data/simulation
-```
-
-Run the full 60-case OpenMP sweep:
-
-```bash
-./bin/harbortune sweep \
-  --threads 8 \
-  --output results/data/sweep
-```
-
-Run scientific verification:
-
-```bash
-./bin/harbortune verify \
-  --output results/data/verification
-```
-
-Benchmark strong scaling:
-
-```bash
-./bin/harbortune benchmark \
-  --threads 1,2,4,8 \
-  --repetitions 3 \
-  --output results/data/benchmark.csv
-```
-
-Generate plots and an animation:
-
-```bash
-python3 scripts/plot_sweep.py results/data/sweep results/figures
-python3 scripts/plot_benchmark.py results/data/benchmark.csv results/figures
-python3 scripts/plot_verification.py results/data/verification results/figures
-python3 scripts/animate_simulation.py results/data/simulation \
-  --output results/animations/wave_elevation.gif
-```
-
-The complete demonstration can be reproduced with:
-
-```bash
-THREADS=8 scripts/run_demo.sh
-```
-
-## Experiment matrix
-
-The default sweep evaluates:
-
-- positions: left, left-center, center, right-center, and right;
-- widths: narrow, medium, and wide; and
-- waves: 20 s, 30 s, and 45 s periodic cases plus one Gaussian pulse.
-
-This gives \(5\times3\times4=60\) independent simulations. The center/medium
-layout is the normalization reference for every wave scenario. A design's
-robust score is its worst composite score across the four scenarios.
-
-## Verification
-
-`harbortune verify` performs the following checks:
-
-- measured wave speed versus \(\sqrt{gH}\);
-- finite, bounded numerical state;
-- mirrored-layout symmetry;
-- sequential/OpenMP result equivalence; and
-- three-level grid-refinement sensitivity.
-
-The regression test executable also exercises case parsing, geometry masks,
-solver stability, sweep size, ranking size, and parallel equivalence.
-
-## Reference results
-
-The checked reference run passed all verification tests, identified the
-center/narrow layout as the best design under the predefined robust score, and
-measured 3.13× speedup with eight OpenMP threads. These are controlled
-simulation results, not real-harbor recommendations.
-
-![HarborTune design score heatmap](docs/images/design_score_heatmap.png)
-
-![HarborTune elevation-current tradeoff](docs/images/elevation_current_tradeoff.png)
-
-See [docs/RESULTS.md](docs/RESULTS.md) for the configuration, tables,
-interpretation, limitations, animation, and raw reference-result links.
-
-## Repository structure
+## Repository guide
 
 ```text
-├── include/harbortune/  C++ public interfaces
-├── src/                 solver, experiments, verification, and CLI
-├── tests/               automated C++ regression tests
-├── scripts/             analysis, plots, animation, and demo pipeline
-├── config/              documented experiment matrix
-├── docs/                methodology and presentation material
-├── results/             generated data, figures, and animations
-├── specs/               original proposal and planning context
-├── Makefile
-└── CMakeLists.txt
+include/harbortune/   C++ public interfaces
+src/                  solver, geometry, experiments, verification, and CLI
+tests/                automated C++ regression tests
+scripts/              reproducible runs, analysis, plots, and animation
+config/               documented 60-case experiment matrix
+docs/                 methodology, results, reproducibility, and presentation
+results/              generated data, figures, and animations
+specs/                proposal and project-planning material
 ```
 
-## Limitations
+## Project limitations
 
-The current model assumes constant depth, small-amplitude waves, depth-averaged
+HarborTune assumes constant depth, small-amplitude waves, depth-averaged
 velocity, idealized geometry, and rigid reflecting structures. It does not
 model real bathymetry, nonlinear breaking, wetting and drying, inundation,
 sediment, debris, tides, structural loads, vessel motion, or construction
-constraints. Conclusions apply only to the controlled numerical experiments.
+constraints. Rankings apply only to the documented numerical experiment.
 
 ## Documentation
 
-- [Formal project proposal](specs/HarborTune.md)
+- [One-minute presentation guide](docs/PRESENTATION.md)
 - [Numerical and experimental methodology](docs/METHODOLOGY.md)
-- [Reproducibility guide](docs/REPRODUCIBILITY.md)
 - [Reference results](docs/RESULTS.md)
-- [One-minute presentation outline](docs/PRESENTATION.md)
+- [Reproducibility guide](docs/REPRODUCIBILITY.md)
+- [Project proposal](specs/HarborTune.md)
+- [Raw reference tables](docs/reference_results/)
 
 ## References
 
-1. OpenMP Architecture Review Board, [OpenMP API
-   Specifications](https://www.openmp.org/specifications/).
-2. NOAA Center for Tsunami Research, [Tsunami Modeling and
-   Research](https://nctr.pmel.noaa.gov/model.html).
-3. NOAA Center for Tsunami Research, [Benchmark
-   Problems](https://nctr.pmel.noaa.gov/benchmark/index.html).
-4. R. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems*, Cambridge
+1. R. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems*, Cambridge
    University Press, 2002.
+2. OpenMP Architecture Review Board,
+   [OpenMP API Specifications](https://www.openmp.org/specifications/).
+3. NOAA Center for Tsunami Research,
+   [Tsunami Modeling and Research](https://nctr.pmel.noaa.gov/model.html).
+4. NOAA Center for Tsunami Research,
+   [Benchmark Problems](https://nctr.pmel.noaa.gov/benchmark/index.html).
