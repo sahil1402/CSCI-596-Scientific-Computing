@@ -1,140 +1,85 @@
 # HarborTune
 
-## Parallel Simulation for Harbor Entrance Resilience Screening
+**Parallel Simulation for Harbor Entrance Resilience Screening**
 
-HarborTune is a C++17 scientific-computing prototype that compares simplified
-breakwater entrances under long-wave conditions. It combines numerical
-simulation, OpenMP parallel computing, verification, and scientific
+HarborTune is a C++17 prototype that compares simplified breakwater entrances
+using numerical simulation, OpenMP parallel computing, and scientific
 visualization.
 
 <p align="center">
-  <img src="images/wave_elevation.gif" width="760" alt="Long-wave simulation through a breakwater entrance into the protected harbor region">
+  <img src="images/wave_elevation.gif" width="720" alt="Long-wave simulation through a breakwater entrance into a protected harbor region">
 </p>
 
 ## Overview
 
-A breakwater can reduce the wave energy entering a harbor, but its opening
-creates a tradeoff. A narrower entrance may lower the water-surface response
-inside the harbor while producing faster currents through the opening.
+A breakwater reduces waves entering a harbor, but its opening creates a
+tradeoff. A narrow entrance may lower the waves inside the harbor while
+producing faster currents at the opening.
 
-**Research question:** How do entrance position and width affect protected
-harbor elevation, entrance current speed, and transmitted wave energy?
+**Research question:** How do entrance position and width affect water
+elevation, entrance current speed, and transmitted wave energy?
 
-| Design variable | Cases |
-|---|---:|
-| Entrance position | 5 |
-| Entrance width | 3 |
-| Incident-wave scenario | 4 |
-| **Total simulations** | **60** |
-
-The goal is to compare designs consistently across all four wave scenarios, not
-to claim that one layout is universally safe for a real harbor.
+| Entrance positions | Entrance widths | Wave scenarios | Total simulations |
+|:---:|:---:|:---:|:---:|
+| 5 | 3 | 4 | **60** |
 
 ## Methodology
 
-HarborTune uses the two-dimensional **linear shallow-water equations**:
+We model long-wave motion using the two-dimensional linear shallow-water
+equations:
 
-$$
-\frac{\partial \eta}{\partial t}
-+ H\left(\frac{\partial u}{\partial x}
-+ \frac{\partial v}{\partial y}\right)=0,
-$$
+<p align="center">
+  <img src="images/shallow_water_equations.png" width="650" alt="Two-dimensional linear shallow-water equations used by HarborTune">
+</p>
 
-$$
-\frac{\partial u}{\partial t}
-+ g\frac{\partial \eta}{\partial x}=-ru,
-\qquad
-\frac{\partial v}{\partial t}
-+ g\frac{\partial \eta}{\partial y}=-rv.
-$$
+- **eta** represents water-surface displacement.
+- **u** and **v** represent horizontal water velocity.
+- **H** is water depth, **g** is gravity, and **r** represents damping.
 
-Here, $\eta$ is water-surface displacement, $u$ and $v$ are depth-averaged
-horizontal velocities, $H$ is constant water depth, $g$ is gravitational
-acceleration, and $r$ is a damping coefficient.
+This simplified model captures long-wave propagation and reflection without
+claiming to reproduce every process in a real tsunami or harbor.
 
-The equations are appropriate for an **idealized long-wave screening study**:
-they capture propagation and reflection while keeping the model small enough to
-implement, verify, and evaluate within the course schedule.
-
-The computational workflow is:
-
-1. Discretize the equations on a two-dimensional grid using a first-order
-   finite-volume Rusanov flux.
-2. Select the time step from a CFL stability restriction.
-3. Represent breakwaters as rigid, impermeable grid cells.
-4. Measure peak protected elevation, entrance speed, and protected-region
-   energy for each case.
-5. Evaluate the 60 independent cases with OpenMP dynamic scheduling.
-6. Verify wave speed, numerical stability, mirror symmetry, grid sensitivity,
-   and sequential-parallel agreement.
+The equations are solved with a **finite-volume Rusanov method** and a
+**CFL-controlled time step**. Breakwaters are represented as rigid barriers.
+The 60 independent simulations are distributed across CPU threads using
+**OpenMP dynamic scheduling**.
 
 ## Preliminary Results
 
-All six automated verification checks passed. The measured wave speed was
-**14.149 m/s**, compared with the theoretical value of **14.007 m/s**, giving a
-**1.01% relative error**. Sequential and OpenMP runs produced matching recorded
-metrics.
-
-Under the predefined worst-case composite score, the **center/narrow** entrance
-ranked first. Relative to the center/medium reference, its worst normalized peak
-elevation decreased to **0.731**, while its worst normalized entrance speed
-increased to **1.289**. This supports the expected elevation-current tradeoff:
-reducing interior wave motion can concentrate flow through the entrance.
+- All **six verification checks passed**.
+- Measured wave speed was **14.149 m/s**, compared with the theoretical value
+  of **14.007 m/s**: a **1.01% relative error**.
+- The **center/narrow** entrance ranked first under the predefined robust score.
+- It reduced normalized peak elevation to **0.731**, but increased normalized
+  entrance speed to **1.289**, confirming the expected tradeoff.
+- The full sweep achieved **3.13x speedup with eight OpenMP threads**.
 
 <table>
   <tr>
-    <td width="50%"><img src="images/design_score_heatmap.png" alt="Heatmap comparing robust scores for entrance positions and widths"></td>
-    <td width="50%"><img src="images/elevation_current_tradeoff.png" alt="Tradeoff between protected-harbor elevation and entrance current speed"></td>
+    <td width="50%"><img src="images/design_score_heatmap.png" alt="Heatmap comparing harbor entrance design scores"></td>
+    <td width="50%"><img src="images/elevation_current_tradeoff.png" alt="Tradeoff between water elevation and entrance current speed"></td>
   </tr>
   <tr>
-    <td align="center"><strong>Robust design score</strong></td>
+    <td align="center"><strong>Design comparison</strong></td>
     <td align="center"><strong>Elevation-current tradeoff</strong></td>
   </tr>
 </table>
 
-The full sweep achieved **3.13x speedup with eight OpenMP threads** on the
-reference machine. Performance improved as threads were added, although
-efficiency decreased because of scheduling overhead, memory contention, and the
-finite number of simulation cases.
-
-![OpenMP runtime and strong scaling](images/openmp_scaling.png)
-
 ## Conclusions and Future Work
 
-HarborTune demonstrates that a compact scientific-computing prototype can
-connect a mathematical model, numerical discretization, parallel experiments,
-verification, and visualization in one reproducible workflow. The preliminary
-results show that harbor screening is a multi-objective problem: a layout that
-reduces water elevation may also increase entrance currents.
+HarborTune demonstrates a complete scientific-computing workflow: mathematical
+modeling, numerical simulation, parallel experiments, verification, and
+visualization. The preliminary results show that reducing waves inside the
+harbor can create stronger entrance currents, so the best design depends on
+multiple measurements.
 
-The current prototype is intentionally idealized. It assumes constant depth,
-small-amplitude waves, rigid structures, and simplified geometry. It is not a
-tsunami forecasting system or an engineering certification tool.
+The current prototype uses constant depth, simplified geometry, and linear
+wave physics. It is a **conceptual screening tool**, not a real-harbor safety or
+tsunami forecasting system.
 
-Future extensions could make the prototype more realistic by adding:
+Future versions could add:
 
-- spatially varying bathymetry and site-specific harbor geometry;
-- nonlinear shallow-water physics, wetting, drying, and inundation;
-- higher-order numerical methods and uncertainty analysis;
-- additional design variables and multi-objective optimization; and
-- MPI, GPU, or hybrid parallelism for larger parameter studies.
-
-These extensions would preserve HarborTune's screening workflow while moving
-the model toward larger and more realistic coastal-engineering experiments.
-
----
-
-<details>
-<summary><strong>One-minute speaking outline</strong></summary>
-
-1. **Overview:** HarborTune studies the tradeoff between reducing waves inside
-   a harbor and avoiding strong currents at the entrance.
-2. **Methodology:** We solve the linear shallow-water model with a finite-volume
-   method and run 60 independent cases with OpenMP.
-3. **Preliminary results:** All verification checks passed; center/narrow ranked
-   first but showed a current-speed penalty; eight threads gave 3.13x speedup.
-4. **Conclusion:** The prototype demonstrates modeling, parallel computing,
-   verification, and visualization. Future work can add realistic bathymetry,
-   nonlinear physics, optimization, and larger parallel systems.
-
-</details>
+- realistic bathymetry and harbor geometry;
+- nonlinear waves, wetting, drying, and inundation;
+- higher-order numerical methods and design optimization; and
+- MPI or GPU acceleration for larger experiments.
