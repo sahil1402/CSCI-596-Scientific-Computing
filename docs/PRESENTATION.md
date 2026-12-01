@@ -28,9 +28,7 @@ elevation, entrance current speed, and transmitted wave energy?
 We model long-wave motion using the two-dimensional linear shallow-water
 equations:
 
-<p align="center">
-  <img src="images/shallow_water_equations.png" width="650" alt="Two-dimensional linear shallow-water equations used by HarborTune">
-</p>
+![Two-dimensional linear shallow-water equations used by HarborTune](images/shallow_water_equations_white.jpg)
 
 - **eta** represents water-surface displacement.
 - **u** and **v** represent horizontal water velocity.
